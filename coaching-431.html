@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>9v9 Coaching System — 4-3-1 / 2-3-3</title>
+<style>
+/* ═══════════════════════════════════════════════════
+   RESET & BASE
+   Base font 20px — all other sizes scale from here
+   ═══════════════════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:20px}          /* ← master knob: all rem values scale from this */
+body{
+  background:#0f172a;color:#f1f5f9;
+  font-family:'Segoe UI',system-ui,sans-serif;
+  font-size:1rem;line-height:1.65;
+  -webkit-text-size-adjust:100%;
+}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+img,svg{max-width:100%}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE LAYOUT WRAPPER
+   Fluid padding so content never touches edges
+   ═══════════════════════════════════════════════════ */
+.hdr    { padding: clamp(.75rem,3vw,1.5rem) clamp(.75rem,4vw,2rem) 0; }
+main    { padding: clamp(1rem,3vw,1.75rem) clamp(.75rem,4vw,2rem) 5rem; }
+.tab-panel { display:none }
+.tab-panel.active { display:block }
+
+/* ═══════════════════════════════════════════════════
+   HEADER
+   ═══════════════════════════════════════════════════ */
+.hdr{background:linear-gradient(135deg,#0f4023,#0a2014);border-bottom:3px solid #22c55e}
+.hdr-badge{
+  font-family:monospace;
+  font-size:clamp(.55rem,.9vw,.75rem);
+  letter-spacing:.14em;color:#22c55e;text-transform:uppercase;margin-bottom:.35rem;
+}
+.hdr-title{
+  font-size:clamp(2rem,6vw,3.4rem);
+  font-weight:900;letter-spacing:-.02em;line-height:1;color:#fff;margin-bottom:.3rem;
+}
+.hdr-title span{color:#22c55e}
+.hdr-sub{
+  font-size:clamp(.8rem,1.5vw,1rem);
+  color:#cbd5e1;margin-bottom:1rem;
+}
+
+/* ═══════════════════════════════════════════════════
+   TABS
+   ═══════════════════════════════════════════════════ */
+.tab-bar{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);   /* 2×2 on mobile */
+  border-top:1px solid rgba(255,255,255,.08);
+  gap:0;
+}
+@media(min-width:600px){
+  .tab-bar{ grid-template-columns:repeat(4,1fr); } /* 1 row on wider screens */
+}
+.tab-btn{
+  background:transparent;border:none;
+  border-bottom:2px solid transparent;
+  border-right:1px solid rgba(255,255,255,.06);
+  padding:.75rem .5rem;
+  font-weight:700;
+  font-size:clamp(.78rem,1.4vw,1rem);
+  letter-spacing:.01em;color:#64748b;
+  transition:color .15s,border-color .15s,background .15s;
+  white-space:nowrap;
+  touch-action:manipulation;
+  text-align:center;
+  display:flex;align-items:center;justify-content:center;gap:.35rem;
+  min-height:48px;
+}
+.tab-btn:last-child{border-right:none}
+.tab-btn:nth-child(2){border-right:none}  /* right column: no border */
+@media(min-width:600px){
+  .tab-btn:nth-child(2){border-right:1px solid rgba(255,255,255,.06)}
+  .tab-btn:last-child{border-right:none}
+}
+.tab-btn:hover{background:rgba(255,255,255,.04);color:#94a3b8}
+.tab-btn.active{color:#22c55e;border-bottom-color:#22c55e;background:rgba(34,197,94,.05)}
+/* Bottom row of 2×2 grid: show top border for separation */
+.tab-btn:nth-child(3),
+.tab-btn:nth-child(4){
+  border-top:1px solid rgba(255,255,255,.06);
+}
+@media(min-width:600px){
+  .tab-btn:nth-child(3),
+  .tab-btn:nth-child(4){ border-top:none; }
+}
+
+/* ═══════════════════════════════════════════════════
+   TYPOGRAPHY HELPERS
+   ═══════════════════════════════════════════════════ */
+.section-label{
+  font-family:monospace;
+  font-size:clamp(.65rem,1vw,.8rem);
+  letter-spacing:.14em;text-transform:uppercase;color:#22c55e;margin-bottom:.4rem;
+}
+.heading{
+  font-size:clamp(1.5rem,3.5vw,2.2rem);
+  font-weight:900;letter-spacing:-.02em;color:#f1f5f9;margin-bottom:1rem;line-height:1.15;
+}
+.muted{color:#94a3b8}
+.divider{border:none;border-top:1px solid rgba(255,255,255,.07);margin:2rem 0}
+
+/* ═══════════════════════════════════════════════════
+   TAGS  (session / drill labels)
+   ═══════════════════════════════════════════════════ */
+.tag{
+  display:inline-block;border-radius:4px;
+  padding:.2rem .65rem;
+  font-size:clamp(.7rem,1.1vw,.85rem);
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-family:monospace;
+}
+.tag-green{background:rgba(34,197,94,.12);color:#22c55e;border:1px solid rgba(34,197,94,.3)}
+.tag-amber{background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.3)}
+.tag-red  {background:rgba(239,68,68,.12); color:#ef4444;border:1px solid rgba(239,68,68,.3)}
+
+/* ═══════════════════════════════════════════════════
+   POSITION SELECTOR BUTTONS
+   ═══════════════════════════════════════════════════ */
+.pos-bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.pos-btn{
+  border-radius:8px;
+  padding:.6rem clamp(.75rem,2vw,1.1rem);
+  font-weight:700;
+  font-size:clamp(.9rem,1.4vw,1.05rem);
+  letter-spacing:.04em;border:2px solid transparent;
+  transition:all .15s;background:rgba(255,255,255,.06);color:#e2e8f0;
+  touch-action:manipulation;min-height:48px;
+}
+
+/* ═══════════════════════════════════════════════════
+   PHASE TOGGLE  (Defending / Attacking)
+   ═══════════════════════════════════════════════════ */
+.phase-wrap{
+  display:flex;gap:.4rem;margin-bottom:1.25rem;
+  background:rgba(255,255,255,.04);border-radius:10px;padding:.3rem;width:100%;
+}
+.phase-btn{
+  background:transparent;border:none;border-radius:7px;
+  padding:.6rem 1rem;
+  font-weight:700;
+  font-size:clamp(.9rem,1.4vw,1.05rem);
+  letter-spacing:.04em;color:#64748b;transition:all .15s;
+  flex:1;touch-action:manipulation;min-height:48px;
+}
+.phase-btn.active-defend{background:#ef4444;color:#fff}
+.phase-btn.active-attack{background:#22c55e;color:#fff}
+
+/* ═══════════════════════════════════════════════════
+   ROLE CARD
+   ═══════════════════════════════════════════════════ */
+.role-card{border-radius:14px;overflow:hidden;margin-bottom:1.5rem;border:2px solid}
+.role-card-hdr{display:flex;align-items:flex-start;gap:1rem;padding:1.1rem;flex-wrap:wrap}
+.role-badge{
+  width:54px;height:54px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;
+  font-size:clamp(.75rem,1.2vw,.9rem);
+  flex-shrink:0;text-align:center;line-height:1.2;border:2px solid;
+}
+.role-name{
+  font-weight:800;
+  font-size:clamp(1rem,1.8vw,1.25rem);
+  color:#fff;
+}
+.role-sub{
+  font-size:clamp(.78rem,1.2vw,.95rem);
+  opacity:.85;margin-top:.2rem;
+}
+.phase-indicator{
+  border-radius:6px;padding:.28rem .8rem;
+  font-size:clamp(.7rem,1.1vw,.82rem);
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  margin-top:.55rem;display:inline-block;
+}
+
+/* Role card body: stacked mobile → side-by-side tablet+ */
+.role-card-body{display:grid;grid-template-columns:1fr}
+@media(min-width:640px){.role-card-body{grid-template-columns:220px 1fr}}
+@media(min-width:1024px){.role-card-body{grid-template-columns:260px 1fr}}
+
+.pitch-col{
+  padding:1.1rem;border-bottom:1px solid rgba(255,255,255,.08);
+  display:flex;flex-direction:row;align-items:center;gap:1rem;
+  background:rgba(0,0,0,.18);flex-wrap:wrap;
+}
+@media(min-width:640px){
+  .pitch-col{flex-direction:column;border-bottom:none;border-right:1px solid rgba(255,255,255,.08);align-items:center}
+}
+.pitch-label{
+  font-family:monospace;
+  font-size:clamp(.6rem,.9vw,.72rem);
+  letter-spacing:.1em;text-transform:uppercase;color:#475569;width:100%;
+}
+@media(min-width:640px){.pitch-label{text-align:center}}
+.pitch-svg{width:100%;max-width:160px;display:block;margin:0 auto;flex-shrink:0}
+@media(min-width:640px){.pitch-svg{max-width:210px}}
+@media(min-width:1024px){.pitch-svg{max-width:240px}}
+.pitch-legend{display:flex;flex-direction:column;gap:.4rem;flex:1;min-width:120px}
+@media(min-width:640px){.pitch-legend{width:100%;margin-top:.4rem}}
+.legend-row{display:flex;align-items:center;gap:.45rem}
+.legend-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.legend-line{flex-shrink:0}
+.legend-text{font-size:clamp(.72rem,1.1vw,.85rem);color:#e2e8f0}
+
+.detail-col{padding:1.1rem}
+.detail-desc{
+  font-size:clamp(.95rem,1.5vw,1.1rem);
+  color:#f1f5f9;margin-bottom:1rem;line-height:1.65;
+}
+.moves-label{
+  font-family:monospace;
+  font-size:clamp(.68rem,1vw,.82rem);
+  letter-spacing:.12em;text-transform:uppercase;margin-bottom:.6rem;
+}
+.moves-list{list-style:none;display:flex;flex-direction:column;gap:.55rem}
+.moves-list li{
+  display:flex;gap:.6rem;align-items:flex-start;
+  font-size:clamp(.95rem,1.5vw,1.05rem);
+  color:#f1f5f9;line-height:1.6;
+}
+.move-num{font-weight:700;font-size:.95rem;flex-shrink:0;margin-top:.1rem}
+.cue-box{
+  margin-top:1rem;border-left:3px solid;
+  padding:.75rem 1.1rem;border-radius:0 8px 8px 0;
+  font-size:clamp(.92rem,1.4vw,1.05rem);
+  font-style:italic;line-height:1.65;
+}
+
+/* ═══════════════════════════════════════════════════
+   QUICK REFERENCE GRID  (screenshot 2)
+   ═══════════════════════════════════════════════════ */
+.quick-grid{display:grid;grid-template-columns:1fr;gap:.85rem}
+@media(min-width:480px) {.quick-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:768px) {.quick-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1100px){.quick-grid{grid-template-columns:repeat(6,1fr)}}
+
+.quick-card{
+  border-radius:12px;padding:1rem;cursor:pointer;
+  transition:all .15s;border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.03);touch-action:manipulation;
+}
+.quick-card-hdr{display:flex;align-items:center;gap:.7rem;margin-bottom:.6rem}
+.quick-badge{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(.68rem,1.1vw,.82rem);
+  font-weight:800;flex-shrink:0;text-align:center;line-height:1.1;border:2px solid;
+}
+.quick-name{
+  font-weight:800;
+  font-size:clamp(.95rem,1.5vw,1.1rem);
+  color:#fff;line-height:1.2;
+}
+.quick-sub{
+  font-size:clamp(.75rem,1.1vw,.88rem);
+  color:#e2e8f0;margin-top:.15rem;
+}
+.quick-desc{
+  font-size:clamp(.88rem,1.3vw,1rem);
+  color:#f1f5f9;line-height:1.55;
+}
+
+/* ═══════════════════════════════════════════════════
+   SVG PITCH (mini)
+   ═══════════════════════════════════════════════════ */
+.mini-svg{width:100%;max-width:160px;display:block}
+
+/* ═══════════════════════════════════════════════════
+   SESSIONS
+   ═══════════════════════════════════════════════════ */
+.session-card{
+  background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;overflow:hidden;margin-bottom:1.1rem;
+}
+.session-hdr{
+  display:flex;align-items:center;gap:1rem;
+  padding:1rem clamp(.85rem,2.5vw,1.4rem);
+  background:rgba(15,64,35,.3);cursor:pointer;transition:background .15s;
+  touch-action:manipulation;
+}
+.session-hdr:hover,.session-hdr.open{background:rgba(15,64,35,.6)}
+.session-hdr.open{border-bottom:1px solid rgba(34,197,94,.15)}
+.session-num{
+  font-family:monospace;font-weight:900;
+  font-size:clamp(1.5rem,3.5vw,2.2rem);
+  color:#22c55e;line-height:1;min-width:2.2rem;flex-shrink:0;
+}
+.session-title{
+  font-weight:800;
+  font-size:clamp(.95rem,1.8vw,1.15rem);
+  color:#f1f5f9;line-height:1.3;
+}
+.session-tags{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.45rem}
+.session-body{padding:clamp(.85rem,2.5vw,1.35rem);display:none}
+.session-body.open{display:block}
+.chevron{color:#e2e8f0;font-size:.9rem;margin-left:auto;flex-shrink:0}
+.objective-box{
+  background:rgba(34,197,94,.07);border-left:3px solid #22c55e;
+  padding:.85rem 1.1rem;border-radius:0 8px 8px 0;margin-bottom:1.1rem;
+}
+.obj-label{
+  font-family:monospace;
+  font-size:clamp(.62rem,.95vw,.75rem);
+  letter-spacing:.1em;text-transform:uppercase;color:#22c55e;margin-bottom:.35rem;
+}
+.obj-text{
+  font-size:clamp(.95rem,1.5vw,1.05rem);
+  color:#f1f5f9;line-height:1.6;
+}
+.focus-row{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.focus-label{
+  font-size:clamp(.7rem,1.1vw,.82rem);
+  color:#e2e8f0;font-family:monospace;letter-spacing:.08em;text-transform:uppercase;
+}
+.focus-tag{
+  border-radius:4px;padding:.15rem .6rem;
+  font-size:clamp(.72rem,1.1vw,.85rem);
+  font-weight:700;font-family:monospace;border:1px solid;
+}
+
+/* ═══════════════════════════════════════════════════
+   DRILLS
+   ═══════════════════════════════════════════════════ */
+.drill-card{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
+  border-radius:12px;overflow:hidden;margin-bottom:.75rem;
+}
+.drill-hdr{
+  display:flex;align-items:center;gap:.7rem;
+  padding:.9rem clamp(.85rem,2.5vw,1.2rem);
+  cursor:pointer;transition:background .15s;
+  touch-action:manipulation;flex-wrap:wrap;
+}
+.drill-hdr:hover{background:rgba(255,255,255,.03)}
+.drill-type-tag{
+  border-radius:5px;padding:.22rem .65rem;
+  font-size:clamp(.68rem,1vw,.82rem);
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;flex-shrink:0;
+}
+.drill-name-text{
+  font-weight:700;
+  font-size:clamp(.95rem,1.6vw,1.1rem);
+  color:#f1f5f9;flex:1;min-width:0;
+}
+.drill-time{
+  font-family:monospace;
+  font-size:clamp(.75rem,1.1vw,.88rem);
+  color:#e2e8f0;white-space:nowrap;flex-shrink:0;
+}
+.drill-chev{color:#e2e8f0;font-size:.85rem;flex-shrink:0}
+.drill-body{padding:0 clamp(.85rem,2.5vw,1.2rem) 1.1rem;display:none}
+.drill-body.open{display:block}
+.drill-pos-row{display:flex;gap:.45rem;flex-wrap:wrap;margin:.65rem 0 .9rem}
+.drill-grid{display:grid;grid-template-columns:1fr;gap:1rem;align-items:start}
+@media(min-width:520px){.drill-grid{grid-template-columns:160px 1fr}}
+@media(min-width:900px){.drill-grid{grid-template-columns:200px 1fr}}
+.drill-section-label{
+  font-family:monospace;
+  font-size:clamp(.65rem,1vw,.78rem);
+  letter-spacing:.1em;text-transform:uppercase;color:#e2e8f0;
+  margin-bottom:.38rem;margin-top:.65rem;
+}
+.drill-section-label:first-child{margin-top:0}
+.drill-section-label.amber{color:#f59e0b}
+.drill-text{
+  font-size:clamp(.92rem,1.5vw,1.05rem);
+  color:#f1f5f9;line-height:1.65;margin-bottom:.55rem;
+}
+.drill-text.muted{color:#cbd5e1}
+.drill-cue{
+  background:rgba(34,197,94,.07);border-left:2px solid #22c55e;
+  padding:.7rem 1.1rem;border-radius:0 6px 6px 0;
+  font-size:clamp(.9rem,1.4vw,1.02rem);
+  color:#f1f5f9;font-style:italic;line-height:1.65;margin-top:.65rem;
+}
+
+/* ═══════════════════════════════════════════════════
+   RULES & PRINCIPLES
+   ═══════════════════════════════════════════════════ */
+.rules-list{display:flex;flex-direction:column;gap:.85rem;margin-bottom:2rem}
+.rule-item{
+  display:flex;gap:1.1rem;align-items:flex-start;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:1.1rem;
+}
+.rule-num{
+  font-family:monospace;font-weight:900;
+  font-size:clamp(1.5rem,2.5vw,2rem);
+  color:#22c55e;line-height:1;flex-shrink:0;
+}
+.rule-title{
+  font-weight:700;
+  font-size:clamp(1rem,1.7vw,1.15rem);
+  color:#f1f5f9;margin-bottom:.35rem;
+}
+.rule-desc{
+  font-size:clamp(.92rem,1.4vw,1.05rem);
+  color:#f1f5f9;line-height:1.6;
+}
+.principles-grid{display:grid;grid-template-columns:1fr;gap:.9rem}
+@media(min-width:480px){.principles-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:900px){.principles-grid{grid-template-columns:repeat(4,1fr)}}
+.principle-card{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+  border-radius:12px;padding:1.2rem;
+}
+.principle-icon{font-size:1.8rem;margin-bottom:.55rem}
+.principle-title{font-weight:700;font-size:clamp(1rem,1.5vw,1.1rem);color:#f1f5f9;margin-bottom:.4rem}
+.principle-desc{font-size:clamp(.9rem,1.4vw,1rem);color:#f1f5f9;line-height:1.55}
+
+/* ═══════════════════════════════════════════════════
+   TRANSITIONS TAB  (screenshots 3 & 4)
+   ═══════════════════════════════════════════════════ */
+.trans-direction-wrap{
+  display:flex;gap:.5rem;margin-bottom:1.5rem;
+  background:rgba(255,255,255,.04);border-radius:10px;padding:.3rem;width:100%;
+}
+.trans-dir-btn{
+  background:transparent;border:none;border-radius:7px;
+  padding:.6rem 1rem;
+  font-weight:700;
+  font-size:clamp(.88rem,1.4vw,1.05rem);
+  color:#64748b;transition:all .15s;flex:1;cursor:pointer;font-family:inherit;
+  min-height:48px;-webkit-tap-highlight-color:transparent;
+}
+.trans-dir-btn.active-d2a{background:linear-gradient(90deg,#ef4444,#22c55e);color:#fff}
+.trans-dir-btn.active-a2d{background:linear-gradient(90deg,#22c55e,#ef4444);color:#fff}
+.trans-overview{
+  background:linear-gradient(135deg,#0f4023,#0a2014);
+  border:1px solid rgba(34,197,94,.3);border-radius:14px;padding:1.35rem;margin-bottom:1.5rem;
+}
+.trans-flow{display:flex;align-items:center;justify-content:center;gap:.85rem;flex-wrap:wrap;margin:1rem 0}
+.trans-shape{
+  background:rgba(0,0,0,.3);border:1px solid rgba(34,197,94,.4);border-radius:8px;
+  padding:.7rem 1.2rem;font-family:monospace;
+  font-size:clamp(1.1rem,2vw,1.5rem);
+  font-weight:900;color:#22c55e;text-align:center;
+}
+.trans-shape small{
+  display:block;font-family:inherit;
+  font-size:clamp(.6rem,.9vw,.75rem);
+  letter-spacing:.05em;color:#64748b;font-weight:400;text-transform:uppercase;margin-top:.1rem;
+}
+.trans-arrow{font-size:1.4rem;color:#f59e0b}
+.trans-trigger-box{
+  background:rgba(245,158,11,.08);border-left:3px solid #f59e0b;
+  padding:.8rem 1.1rem;border-radius:0 8px 8px 0;margin-top:.85rem;
+}
+.trans-trigger-label{
+  font-family:monospace;
+  font-size:clamp(.62rem,.95vw,.75rem);
+  letter-spacing:.1em;text-transform:uppercase;color:#f59e0b;margin-bottom:.35rem;
+}
+.trans-trigger-text{
+  font-size:clamp(.92rem,1.4vw,1.05rem);
+  color:#f1f5f9;line-height:1.65;
+}
+.trans-timing-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.85rem;margin-top:1.1rem;
+}
+.trans-timing-card{background:rgba(0,0,0,.25);border-radius:10px;padding:.9rem;text-align:center}
+.trans-timing-num{
+  font-family:monospace;
+  font-size:clamp(1.6rem,3vw,2.2rem);
+  font-weight:900;color:#22c55e;line-height:1;
+}
+.trans-timing-label{
+  font-size:clamp(.78rem,1.2vw,.92rem);
+  color:#f1f5f9;margin-top:.3rem;line-height:1.45;
+}
+.trans-pitch-compare{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;margin-bottom:1.5rem;align-items:start}
+@media(max-width:500px){.trans-pitch-compare{grid-template-columns:1fr}}
+.trans-pitch-wrap{background:rgba(255,255,255,.025);border-radius:12px;padding:1.1rem;text-align:center}
+.trans-pitch-title{
+  font-family:monospace;
+  font-size:clamp(.65rem,1vw,.78rem);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:.85rem;
+}
+.trans-player-cards{display:flex;flex-direction:column;gap:.95rem;margin-bottom:1.5rem}
+.trans-player-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden}
+.trans-player-hdr{
+  display:flex;align-items:center;gap:.9rem;padding:1rem 1.1rem;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s;
+}
+.trans-player-hdr:hover{background:rgba(255,255,255,.03)}
+.trans-player-hdr.open{background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.07)}
+.trans-player-badge{
+  width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;
+  font-size:clamp(.72rem,1.1vw,.88rem);
+  flex-shrink:0;text-align:center;line-height:1.2;border:2px solid;
+}
+.trans-player-name{font-weight:800;font-size:clamp(1rem,1.6vw,1.15rem);color:#fff}
+.trans-player-sub{font-size:clamp(.78rem,1.2vw,.92rem);opacity:.8;margin-top:.15rem}
+.trans-player-body{padding:1.1rem;display:none}
+.trans-player-body.open{display:block}
+.trans-player-content{display:grid;grid-template-columns:1fr;gap:1.1rem;align-items:start}
+@media(min-width:640px){.trans-player-content{grid-template-columns:200px 1fr}}
+@media(min-width:1024px){.trans-player-content{grid-template-columns:240px 1fr}}
+.trans-steps{display:flex;flex-direction:column;gap:.55rem}
+.trans-step{
+  display:flex;gap:.8rem;align-items:flex-start;
+  background:rgba(255,255,255,.03);border-radius:8px;padding:.7rem .95rem;
+}
+.trans-step-text{font-size:clamp(.9rem,1.4vw,1.02rem);color:#f1f5f9;line-height:1.6}
+.trans-step-time{
+  font-family:monospace;
+  font-size:clamp(.65rem,1vw,.78rem);
+  background:rgba(255,255,255,.08);padding:.12rem .5rem;border-radius:4px;
+  white-space:nowrap;flex-shrink:0;margin-top:.18rem;
+}
+.trans-cue{
+  margin-top:.95rem;border-left:3px solid;
+  padding:.65rem 1rem;border-radius:0 8px 8px 0;
+  font-size:clamp(.9rem,1.4vw,1.02rem);
+  font-style:italic;line-height:1.6;
+}
+.trans-common-mistakes{
+  background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);
+  border-radius:12px;padding:1.1rem;margin-bottom:1.5rem;
+}
+.trans-mistakes-title{
+  font-weight:700;font-size:clamp(.95rem,1.5vw,1.1rem);
+  color:#f87171;margin-bottom:.85rem;display:flex;align-items:center;gap:.5rem;
+}
+.trans-mistake{
+  display:flex;gap:.65rem;align-items:flex-start;
+  font-size:clamp(.9rem,1.4vw,1.02rem);
+  color:#f1f5f9;line-height:1.6;margin-bottom:.55rem;
+}
+.trans-mistake:last-child{margin-bottom:0}
+.trans-mistake-icon{color:#ef4444;flex-shrink:0;font-size:.95rem}
+.trans-whole-team{
+  background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2);
+  border-radius:14px;padding:1.2rem;margin-bottom:1.5rem;
+}
+.trans-whole-title{
+  font-weight:800;font-size:clamp(1rem,1.6vw,1.15rem);
+  color:#22c55e;margin-bottom:.95rem;display:flex;align-items:center;gap:.5rem;
+}
+.trans-wave{display:flex;flex-direction:column;gap:.7rem}
+.trans-wave-step{
+  display:flex;gap:.85rem;align-items:flex-start;
+  background:rgba(0,0,0,.2);border-radius:10px;padding:.85rem 1rem;
+}
+.trans-wave-num{
+  font-family:monospace;font-weight:900;color:#22c55e;
+  font-size:clamp(1.1rem,1.8vw,1.35rem);
+  flex-shrink:0;line-height:1.3;
+}
+.trans-wave-label{font-weight:700;font-size:clamp(.92rem,1.4vw,1.05rem);color:#4ade80;margin-bottom:.25rem}
+.trans-wave-text{font-size:clamp(.9rem,1.4vw,1rem);color:#f1f5f9;line-height:1.6}
+
+/* ═══════════════════════════════════════════════════
+   MOBILE OVERRIDES  (≤ 480px)
+   ═══════════════════════════════════════════════════ */
+@media(max-width:480px){
+  html{font-size:17px}
+  main{padding:.9rem .75rem 4rem}
+  .hdr{padding:.9rem .75rem 0}
+  .pos-bar{gap:.4rem}
+  .pos-btn{padding:.5rem .75rem;min-height:44px}
+  .session-body,.drill-body{padding:.85rem .75rem}
+  .session-hdr,.drill-hdr{padding:.85rem .75rem;gap:.65rem}
+  .role-card-hdr,.detail-col,.pitch-col{padding:.85rem .75rem}
+  .trans-player-hdr{padding:.85rem .75rem}
+  .trans-player-body{padding:.85rem .75rem}
+}
+
+/* ═══════════════════════════════════════════════════
+   LARGE SCREEN BOOST  (≥ 1400px)
+   ═══════════════════════════════════════════════════ */
+@media(min-width:1400px){
+  html{font-size:22px}
+}
+
+/* ── Tab label truncation ── */
+.tab-icon{ flex-shrink:0; font-size:1em; }
+.tab-label{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  max-width:100%;
+}
+
+/* ── Back-to-top button ── */
+#back-top{
+  position:fixed;bottom:1.5rem;right:1.25rem;
+  width:44px;height:44px;border-radius:50%;
+  background:#22c55e;color:#052e16;
+  border:none;font-size:1.3rem;font-weight:900;
+  cursor:pointer;display:none;
+  box-shadow:0 4px 16px rgba(34,197,94,.35);
+  align-items:center;justify-content:center;
+  z-index:999;transition:opacity .2s,transform .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+#back-top.visible{display:flex}
+#back-top:hover{transform:translateY(-2px)}
+
+/* ── Active tab content fade-in ── */
+.tab-panel.active{
+  animation:fadeIn .18s ease;
+}
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ── Session / drill card hover lift ── */
+.session-card{ transition:box-shadow .15s,transform .15s; }
+.session-card:hover{ box-shadow:0 4px 24px rgba(0,0,0,.3); }
+.drill-card{ transition:box-shadow .15s; }
+.drill-card:hover{ box-shadow:0 2px 12px rgba(0,0,0,.25); }
+
+/* ── Quick card selected ring ── */
+.quick-card.selected{
+  box-shadow:0 0 0 2px var(--pos-color, #22c55e);
+}
+
+/* ── Smooth scroll ── */
+html{ scroll-behavior:smooth; }
+
+/* ── Focus ring for keyboard nav ── */
+button:focus-visible{
+  outline:2px solid #22c55e;
+  outline-offset:2px;
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-badge">9v9 Girls Football · Coaching System</div>
+  <div class="hdr-title">4-3-1 <span>/</span> 2-3-3</div>
+  <div class="hdr-sub">Role Cards · Movement Diagrams · 6-Session Training Plan</div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showTab('roles',this)">
+      <span class="tab-icon">👤</span><span class="tab-label">Role Cards</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('transitions',this)">
+      <span class="tab-icon">🔄</span><span class="tab-label">Transitions</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('sessions',this)">
+      <span class="tab-icon">📋</span><span class="tab-label">Training Sessions</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('rules',this)">
+      <span class="tab-icon">📌</span><span class="tab-label">Rules &amp; Principles</span>
+    </button>
+  </div>
+</div>
+
+<main>
+<button id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">↑</button>
+
+<!-- ══════════════════════════════════════════════════════════════ ROLE CARDS -->
+<div id="tab-roles" class="tab-panel active">
+
+  <div class="pos-bar" id="pos-bar"></div>
+
+  <div class="phase-wrap">
+    <button class="phase-btn active-defend" id="btn-defend" onclick="setPhase('defend')">🛡️ Defending</button>
+    <button class="phase-btn" id="btn-attack" onclick="setPhase('attack')">⚡ Attacking</button>
+  </div>
+
+  <!-- Main role card -->
+  <div id="role-card"></div>
+
+  <!-- Quick reference -->
+  <div class="section-label" id="quick-label">All Positions — Quick Reference</div>
+  <div class="quick-grid" id="quick-grid"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════ TRANSITIONS -->
+<div id="tab-transitions" class="tab-panel">
+  <div id="transitions-content"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════ SESSIONS -->
+<div id="tab-sessions" class="tab-panel">
+  <div class="section-label">Training Programme</div>
+  <div class="heading">6-Session Coaching Plan</div>
+  <p class="muted" style="font-size:.83rem;margin-bottom:1.5rem;line-height:1.6">
+    Click a session to expand it, then click each drill to see full details. The mini-pitch highlights which players are the focus of each drill.
+  </p>
+  <div id="sessions-list"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════ RULES -->
+<div id="tab-rules" class="tab-panel">
+  <div class="section-label">Non-Negotiables</div>
+  <div class="heading">The 5 Rules</div>
+  <p class="muted" style="font-size:.83rem;margin-bottom:1.5rem;line-height:1.6">
+    These five rules are the foundation of the system. Drill them until they are habits — not decisions.
+  </p>
+  <div id="rules-list"></div>
+  <hr class="divider">
+  <div class="section-label">Coaching Philosophy</div>
+  <div class="heading">Key Principles</div>
+  <div id="principles-grid"></div>
+</div>
+
+</main>
+
+<script>
+// ════════════════════════════════════════════════════════ DATA
+
+const POSITIONS = [
+  {
+    id:"gk",label:"GK",name:"Goalkeeper",subtitle:"The Organiser -- Voice of the team",
+    color:"#22c55e",bg:"#052e16",
+    defend:{
+      desc:"Commands the back 4. Sweeps behind the defensive line. Organises every set piece and defensive shape.",
+      moves:["Positions centrally behind the back 4, angled to cover the most likely threat","Sweeps aggressively for through-balls in behind the CBs","Calls loudly on crosses -- 'KEEPER!' or 'AWAY!' -- decides early","Organises the defensive block: 'Step up!', 'Hold!', 'Shift left!'","Stays connected to the back line -- no more than 5--6m behind them"],
+      cue:"If you see it, say it -- every time, all game. You're the only one facing forward."
+    },
+    attack:{
+      desc:"Sweeper-keeper pushing to edge of box. A vital safety valve when the back line is exposed.",
+      moves:["Pushes to the edge of the penalty area when the team has the ball in the opposition half","Offers as a back-pass option -- composure on the ball is essential","Distributes quickly to split CBs to restart attacks","Pre-positions to protect space when possession looks likely to be lost","Calls the defensive recovery shape the instant we lose the ball"],
+      cue:"When we have the ball, you're our 10th outfield player. Stay alive."
+    }
+  },
+  {
+    id:"cb",label:"CB",name:"Centre Backs ×2",subtitle:"The Foundation -- One holds, one steps in attack",
+    color:"#60a5fa",bg:"#0c1a2e",
+    defend:{
+      desc:"Flat back line. No unnecessary stepping. Protect the central channel as a unit.",
+      moves:["Hold a flat line with the fullbacks -- step only when ball is played to feet","Shift across together when a fullback steps to press -- never leave a gap","One CB marks the central striker tight; the second covers in behind","Stay compact -- no more than 5--6m gap between the two of you","Win the ball cleanly: head long OR play short to the DM -- no risky passes","Constant dialogue: 'Step!', 'Hold!', 'Mine!', 'Away!'"],
+      cue:"You defend as one. If one steps, the other covers. No solo decisions."
+    },
+    attack:{
+      desc:"Split roles in attack: one CB holds deep as the defensive anchor, the other steps into the central midfield zone vacated by the DM who pushes forward.",
+      moves:["CB1 (holding) -- stays behind the halfway line as the last defender, protecting against any counter-attack","CB2 (stepping) -- moves into the central zone vacated by the DM, becoming a third midfielder","CB2 reads the game: if the DM goes box-to-box, CB2 covers the middle and recycles possession","CB1 calls which of them holds and which steps -- communication is non-negotiable","CB1 uses long diagonal switches to shift the point of attack without leaving her position","If possession is lost, CB2 drops immediately back alongside CB1 -- the holding line must reset fast"],
+      cue:"One of you holds, one of you steps. Decide before the ball arrives. Talk to each other -- always."
+    }
+  },
+  {
+    id:"fb",label:"LB/RB",name:"Left Back & Right Back",subtitle:"The Engine -- Defenders who become wingers",
+    color:"#34d399",bg:"#052e1a",
+    defend:{
+      desc:"Hold the wide positions in the back 4. Track runners. Recover fast when the ball is lost.",
+      moves:["Hold the wide positions -- stay on or near the touchline in the back 4","Track any winger or wide runner in behind -- don't let them run free","Do NOT step into midfield -- stay disciplined and hold the defensive line","If beaten in behind: sprint back immediately and communicate with CB","Recovery sprint is non-negotiable -- no walking back, ever","One fullback can press wide if she has support cover behind her"],
+      cue:"Your defensive position is your home. Always know how to get back to it."
+    },
+    attack:{
+      desc:"Overlap into wide forward areas. Become wingers. Time the run. Sprint back on loss.",
+      moves:["Wait for the CM or 10 to receive before making the overlap run -- timing is everything","Signal verbally before going: 'I'm going!' -- the CM and 10 must know","Overlap to the byline -- look for a cross, cutback, or pass to the penalty spot","If the overlap is blocked, hold wide to stretch the defence","NEVER both fullbacks attack at the same time -- always communicate","First thought on losing the ball: sprint back to defensive shape immediately"],
+      cue:"You're our secret weapon. But it only works if you sprint back. Every. Single. Time."
+    }
+  },
+  {
+    id:"dm",label:"DM",name:"Defensive Midfielder",subtitle:"The Wildcard -- Defensive rock AND late goal threat",
+    color:"#c084fc",bg:"#1a0a2e",
+    defend:{
+      desc:"Sits between midfield and defence. Screens the CBs. Never gets drawn forward.",
+      moves:["Position in the gap between the midfield 3 and the back 4 -- the spine of the shape","Never get drawn forward by the ball -- let it go past and win the second ball","Read where the No.10 is pressing -- cover the pass that gets through","Intercept through-balls and cut off central passing lanes","Organise the midfield 3: 'Push up!', 'Hold!', 'Press!'","Track any runner from deep who arrives ahead of the back 4"],
+      cue:"If you go forward and we lose it, we have no cover. Your discipline is our shield."
+    },
+    attack:{
+      desc:"In attack the DM becomes our most dangerous late runner -- arriving into the box to capitalise on second balls, rebounds, and cutbacks. CB2 covers the central zone behind you.",
+      moves:["Follow the attacking transition forward -- you are NOT dropping back, you are joining the attack","Stay slightly behind the No.10 and CMs -- arrive LATE into the box so defenders can't track you","Hunt second balls and rebounds aggressively -- your powerful shot is a weapon from the edge of the area","If a cutback or crossed ball arrives, arrive at pace from deep -- defenders won't expect you","When possession is recycled wide, position centrally 20--25m out -- ready to shoot or play the killer pass","If we lose possession, your first job is to win it back immediately with a press -- then recover"],
+      cue:"You are the surprise package. They won't see you coming from deep. Time your run, trust your shot, and be greedy in the box."
+    }
+  },
+  {
+    id:"cm",label:"CM",name:"Central Midfielders ×2",subtitle:"The Lungs -- Energy, connection, box-to-box",
+    color:"#f87171",bg:"#2a0a0a",
+    defend:{
+      desc:"Form a compact midfield unit with the DM. Press wide areas as a pair. Block central lanes.",
+      moves:["Form a compact unit with the DM -- shift together as a block, never individually","When ball goes wide: one CM presses aggressively, the other covers centrally","Stay compact -- no more than 8--10m between all three midfielders","Block central passing lanes by positioning between opposition midfielders","Track any runner arriving from deep -- don't let them arrive unmarked"],
+      cue:"You press as one. One goes, one covers. Never both press the same player."
+    },
+    attack:{
+      desc:"Link the back line to the front 3. Support overlaps. Arrive late into the box.",
+      moves:["Support the fullback overlap -- position to receive a cutback or recycled ball","One CM pushes higher to support the No.10; one sits deeper to recycle","Arrive late into the box from deep -- creates an extra runner they can't track","Receive on the half-turn and drive forward to draw out defenders","Switch the ball side-to-side quickly to find the free overlapping fullback","If the 10 drops deep, one CM takes her higher position -- maintain the structure"],
+      cue:"You connect everything. Keep it simple, keep it moving. You're the heartbeat."
+    }
+  },
+  {
+    id:"ten",label:"No.10",name:"No.10 -- Pressing Forward",subtitle:"The Spark -- Presses in defence, creates in attack",
+    color:"#fbbf24",bg:"#2a1a00",
+    defend:{
+      desc:"First presser. Leads from the front. Steers the opposition -- doesn't just chase.",
+      moves:["First presser every time -- leads the press from the front, no exceptions","Press at an ANGLE to steer opposition toward one side -- not straight at the ball","Communicate with the midfield 3 -- signal when to trigger the press","If the press is beaten, recover quickly and join the midfield block","Press the CBs in possession -- force them backward or sideways","High energy, high commitment -- this role demands constant running"],
+      cue:"In defence you start the press. In attack you start everything else. The team follows your energy."
+    },
+    attack:{
+      desc:"Drop between the lines. Trigger fullback overlaps. Drive at defenders. Be the creative hub.",
+      moves:["Drop between the lines to receive and link play -- the creative hub","Your touch triggers the fullback overlap -- they're reading your movement","Drive at defenders when facing goal -- create 1v1 situations","Combine with CMs through tight spaces -- one-twos, third-man runs","Arrive into the box as a second striker when the ball is wide","If wide play is blocked, drop as a pivot to switch play centrally"],
+      cue:"You're our most intelligent player. Read the game two moves ahead. Lead."
+    }
+  }
+];
+
+const SESSIONS = [
+  {num:"01",title:"Understanding the Base Shape -- 4-3-1",duration:"60 mins",tags:["Shape & Positioning","No opposition"],tagColors:["green","green"],focus:["gk","cb","fb","dm","cm","ten"],
+    objective:"Every player knows their base 4-3-1 position, their neighbours, and how the shape shifts to 2-3-3 when possession is won.",
+    drills:[
+      {name:"Warm-Up: Shadow Play",time:"10 min",type:"warm-up",positions:["gk","cb","fb","dm","cm","ten"],setup:"Full pitch marked with cones at each position. No ball needed.",desc:"Players walk through the 4-3-1 shape. Coach calls out positions, players find their spot. Repeat at jogging pace. Focus: every player knows their base position AND their two nearest teammates.",progression:"Progress from walking → jogging → light jog. Coach calls 'DEFEND!' and 'POSSESS!' -- players shift shape on the call.",cue:"\"Who is to your left? Who is to your right? You should always know -- eyes closed.\""},
+      {name:"Drill: Shape Shifting Freeze",time:"20 min",type:"drill",positions:["fb","dm"],setup:"Full pitch. Two cones marking each player's defend position and attack position.",desc:"Team holds 4-3-1. Coach shouts 'POSSESS!' -- players shift immediately to 2-3-3. Coach shouts 'DEFEND!' -- back to 4-3-1. Freeze and correct. Repeat 10--15 times. The DM must drop between CBs every time 'POSSESS!' is called.",progression:"Start stationary → jog speed → add a ball being played around during 'POSSESS!' phase.",cue:"\"Fullbacks -- you move the most. DM -- you drop every single time. These are habits, not decisions.\""},
+      {name:"Activity: Walking Possession",time:"20 min",type:"activity",positions:["fb","dm","cm","ten"],setup:"Half pitch. Team in 2-3-3. No opposition.",desc:"Pass the ball around at walking pace in the 2-3-3 shape. Every time the ball reaches a fullback, she must overlap. DM holds her position between the CBs. Coach freezes play regularly to check: Is DM between CBs? Are both fullbacks in the right positions?",progression:"Add one passive defender who shadows -- not pressing, just showing the space.",cue:"\"DM -- where are your feet right now? You should be between the two CBs every time a fullback has the ball.\""},
+      {name:"Cool Down: Q&A Circle",time:"10 min",type:"review",positions:["gk","cb","fb","dm","cm","ten"],setup:"Players sit in a circle.",desc:"Coach asks each player: What's your job when we have the ball? What's your job when we don't? Players explain their role back to the group. Peers can add or correct. Reinforce the 5 Rules.",progression:"Next session: ask them again before training starts -- can they remember without prompting?",cue:"\"I want to hear it in YOUR words. Not mine. Because then I know you really understand it.\""}
+    ]
+  },
+  {num:"02",title:"Fullback Overlaps & DM Defensive Cover",duration:"75 mins",tags:["Fullback Runs","DM Cover","Back 3 Shape"],tagColors:["green","green","green"],focus:["fb","dm","cb","cm"],
+    objective:"Fullbacks execute timed overlap runs. DM reliably drops between CBs. The back 3 defensive cover becomes automatic.",
+    drills:[
+      {name:"Drill: Overlap Corridor",time:"20 min",type:"drill",positions:["fb","cm","ten"],setup:"15m wide channel on each flank. CB, CM, No.10, and fullback on each side. 1 passive defender.",desc:"CB plays to CM → CM plays wide to the No.10 → fullback overlaps to receive → cross or cutback into the box. The DM drops between the CBs as the fullback goes. Swap sides after each rep. Run both LB and RB alternately.",progression:"Make the defender active. Fullback must now read when to go based on the defender's movement -- not just the ball.",cue:"\"Fullback -- wait until the No.10 has committed the defender. THEN go. Don't run blind or you'll run offside.\""},
+      {name:"Drill: One Goes, One Holds",time:"20 min",type:"drill",positions:["fb","dm"],setup:"Full width half-pitch. Team in 2-3-3. Coach on the side with a second ball.",desc:"LB attacks. RB must hold. DM drops between CBs. Coach shouts 'SWITCH!' -- switch the ball to the other side. RB now attacks, LB must immediately communicate and recover. Focus is on fullback communication AND DM's consistent positioning.",progression:"Add a pressing pair on each flank -- fullbacks must time their run past the presser.",cue:"\"Before you go -- tell your partner. 'I'm going!' She needs to hear it to hold her position.\""},
+      {name:"Drill: DM Drop Drill",time:"15 min",type:"drill",positions:["dm","cb"],setup:"Isolate DM + 2 CBs in the defensive third. Coach stands at halfway with balls.",desc:"As soon as a fullback is called to 'go forward', DM drops between the CBs. Coach plays balls in behind at varying angles -- DM and CBs deal with it as a back 3. DM must read the run and move BEFORE the ball is played, not after.",progression:"Add a live striker making runs -- DM must decide whether to track or hold.",cue:"\"DM -- as soon as the fullback passes halfway, you're a CB now. Don't wait to be told. Read it early.\""},
+      {name:"Game: 7v7 with Fullback Bonus",time:"20 min",type:"game",positions:["fb","dm","cm","ten"],setup:"7v7 on 3/4 pitch. Normal rules. Opposition instructed to press the fullback channels hard.",desc:"Normal match play. Goals scored directly from an overlapping fullback's assist count double. If DM is caught out of position when a goal is scored, the goal is disallowed (coach judges). Rewards both the attacking behaviour and the defensive discipline.",progression:"Remove the double-goal rule -- ask the fullbacks to do it naturally because they've internalised it.",cue:"\"The system only works when BOTH things happen -- the fullback goes AND the DM drops. Half the system is not the system.\""}
+    ]
+  },
+  {num:"03",title:"The Press -- No.10's Role & Triggering the Shape",duration:"60 mins",tags:["Pressing","No.10 Role","High Intensity"],tagColors:["green","green","amber"],focus:["ten","cm","dm"],
+    objective:"The No.10 presses with purpose and angle. The midfield 3 triggers and holds shape. The team transitions from press to recovery block in under 3 seconds.",
+    drills:[
+      {name:"Rondo: Press Trigger",time:"15 min",type:"warm-up",positions:["ten","cm"],setup:"8x8m square. 5 keep-ball vs 2 pressers.",desc:"5v2 rondo. The two pressers must work together -- one leads press at an angle, one covers the most likely passing lane. When they win the ball, they must play forward immediately to a target. Rotate pressers every 90 seconds. Focus: angled pressing, not chasing.",progression:"Shrink the grid to 6x6m -- forces pressers to be sharper and quicker.",cue:"\"You're not chasing the ball. You're closing the passing lane. Angle your run so she CAN'T play where she wants to.\""},
+      {name:"Drill: No.10's Press from Front",time:"20 min",type:"drill",positions:["ten","cm","dm"],setup:"Full pitch defensive half. Opposition GK + 2 CBs build out. No.10 presses. Midfield 3 holds a compact line 30m out.",desc:"Opposition GK has the ball. No.10 must press at an angle to force play to ONE side. Midfield 3 reads the press and shifts to cut off the forced pass. Coach assesses: Is the 10 pressing the right side? Is midfield shifting together? Run 12--15 reps, rotate.",progression:"Add opposition CMs -- midfield 3 must now decide when to press and when to hold.",cue:"\"No.10 -- press to the side you WANT them to play to. You're the shepherd, not the sheepdog.\""},
+      {name:"Game: Transition Trigger Game",time:"25 min",type:"game",positions:["ten","cm","dm","fb","cb"],setup:"9v9 full pitch. Coach stands on the side with a stopwatch.",desc:"Normal 9v9 match. When a team wins the ball, they have a 3-second window to play forward. If they don't, the ball resets to the team that lost it. Forces players to transition instantly -- no resetting possession sideways. Coach counts out loud every time: 'One... two... three...'",progression:"Remove the countdown -- players must self-regulate the transition speed.",cue:"\"We win it, we go. No safety pass, no reset. Trust your teammates to be in position -- they will be if everyone does their job.\""}
+    ]
+  },
+  {num:"04",title:"Defensive Transition -- Getting Back in Shape",duration:"60 mins",tags:["Defensive Transition","Recovery Runs","High Intensity"],tagColors:["amber","red","amber"],focus:["fb","dm","cb","gk"],
+    objective:"Fullbacks recover to their defensive positions in under 5 seconds. The whole team reorganises into the 4-3-1 within 6 seconds of losing possession.",
+    drills:[
+      {name:"Drill: Fullback Recovery Sprints",time:"15 min",type:"drill",positions:["fb"],setup:"Fullbacks start at the halfway line (simulating attack position). Cones mark their defensive position wide in the back 4.",desc:"Both fullbacks start at halfway. Coach whistles -- they sprint to their defensive position wide in the back 4. Timed with a stopwatch. Target: under 5 seconds. Repeat 8 times each. Rest 30 seconds between reps. This is a fitness AND habit drill -- do it every session as warm-up from now on.",progression:"Add the CBs -- as fullbacks recover, CBs must shift to create the correct defensive shape.",cue:"\"You don't jog back. You never jog back. Sprint first, breathe second. Always.\""},
+      {name:"Drill: Counter-Press Shadow",time:"20 min",type:"drill",positions:["gk","cb","fb","dm","cm","ten"],setup:"Full pitch. Team attacks in 2-3-3. Coach on the side.",desc:"Team attacks in 2-3-3. Coach calls 'LOST IT!' at any moment -- all players must immediately: (1) attempt a 6-second counter-press to win it back, or (2) recover into 4-3-1. GK directs the recovery shape loudly from behind. Freeze and correct if shape isn't right. Practise until the recovery is automatic -- no thinking required.",progression:"Add a live opposition who counter-attacks after 'LOST IT!' -- forces urgency.",cue:"\"GK -- you're our eyes. Tell us what shape to be in. The outfield players can't see behind them. You can.\""},
+      {name:"Game: Loss of Possession Challenge",time:"25 min",type:"game",positions:["gk","cb","fb","dm","cm","ten"],setup:"9v9 full pitch. Coach with extra balls on the side.",desc:"Normal 9v9 match. EXTRA RULE: if the team that loses the ball concedes a goal within 8 seconds of losing it, the goal counts double (simulating a fast counter-attack). This creates real urgency around defensive transitions. Both teams play this rule -- competition is fierce.",progression:"Shorten the window to 6 seconds -- demands even faster recovery.",cue:"\"Every second you take to get back is a second the opposition has to score. Make it hard for them. Make it automatic for yourself.\""}
+    ]
+  },
+  {num:"05",title:"Combination Play in the 2-3-3",duration:"75 mins",tags:["Possession","Attacking Patterns","Combination Play"],tagColors:["green","green","green"],focus:["cb","dm","cm","ten","fb"],
+    objective:"The team builds attacks through rehearsed patterns: build from back → through midfield → trigger fullback overlap. Goals come from connected play, not individual moments.",
+    drills:[
+      {name:"Drill: Third-Man Combinations",time:"20 min",type:"drill",positions:["cb","cm","ten","fb"],setup:"Half pitch. CB, CM, No.10, and overlapping fullback on each side. 1--2 passive defenders.",desc:"CB plays to CM → CM plays to No.10 → No.10 receives and plays wide → overlapping fullback arrives as the third man. Key concept: the overlap is triggered by the No.10's touch, not by the coach's signal. Fullback reads the touch and goes. 12 reps each side. Alternate LB and RB.",progression:"Make defenders active. The third-man run now has to beat a real defender.",cue:"\"Fullback -- your trigger is the No.10's touch. If you wait for the pass, you're too late. Move on the touch.\""},
+      {name:"Drill: Build From the Back",time:"20 min",type:"drill",positions:["gk","cb","dm","cm","ten"],setup:"Full pitch. GK + CBs + DM build out vs 2 opposition pressers. CMs and No.10 available ahead.",desc:"GK distributes. CB1 stays deep. CB2 steps into midfield as the extra option. DM drives forward to link the transition. 4v2 possession exercise -- team must play through the pressing pair. Maximum 5 touches before playing forward. CB2 is the pivot -- she receives and turns. DM times her run beyond the press.",progression:"Add a fourth presser -- team must now play quicker and the DM's decision-making must be sharper.",cue:"\"Don't panic under pressure. Trust the shape -- someone is ALWAYS free. Find them before you receive the ball.\""},
+      {name:"Possession Game: Width & Depth",time:"35 min",type:"game",positions:["gk","cb","fb","dm","cm","ten"],setup:"9v9 full pitch. Normal rules with bonus point system.",desc:"Normal 9v9 match with bonus points: +1 point for any goal where an overlapping fullback provided the assist. +1 point for any goal scored after a sequence of 5 or more passes. This rewards the two core principles of the 2-3-3 attack: width from the fullbacks and patient build-up through the midfield.",progression:"Remove the bonus points -- the players should do it naturally because they've internalised the pattern.",cue:"\"The bonus points are just to train your brain. In a real game, you do it because it works -- and you know it works.\""}
+    ]
+  },
+  {num:"06",title:"Full System Run -- Match Simulation",duration:"90 mins",tags:["Match Prep","Full Intensity","Player Ownership"],tagColors:["green","amber","green"],focus:["gk","cb","fb","dm","cm","ten"],
+    objective:"Players run the 4-3-1 / 2-3-3 system independently. Coach observes only. Players lead the debrief. Team takes ownership of the shape.",
+    drills:[
+      {name:"Activation: Shape Walk-Through",time:"10 min",type:"warm-up",positions:["gk","cb","fb","dm","cm","ten"],setup:"Full pitch. No cones needed -- players find their own positions.",desc:"Walk through both shapes one final time -- but this time, players lead it. One player calls 'DEFEND!' and everyone finds their 4-3-1 position. Another calls 'POSSESS!' and everyone shifts to 2-3-3. Players explain their own role to a teammate standing next to them. Coach does not intervene -- just watches.",progression:"This is the progression -- if players can lead it without coaching, they're ready.",cue:"\"Today, I'm not coaching you. You're coaching yourselves. Show me you know this system.\""},
+      {name:"9v9 Match Simulation -- First Half",time:"25 min",type:"game",positions:["gk","cb","fb","dm","cm","ten"],setup:"Full pitch. Full 9v9. No cones, no constraints -- just a match.",desc:"Full match, no coach intervention. Coach takes notes only: moments where shape holds well, transitions are quick, fullback recoveries happen cleanly. Also note 2--3 specific breakdown moments for the halftime debrief. Do NOT stop play.",progression:"The whole 6-session plan has been the progression. This is the destination.",cue:"\"Play what you know. Trust the system. Trust each other.\""},
+      {name:"Halftime Debrief",time:"10 min",type:"review",positions:["gk","cb","fb","dm","cm","ten"],setup:"Players huddle together. Coach sits back.",desc:"Player-led debrief first. Coach asks: 'What did WE do well?' -- players answer. 'What can WE fix?' -- players answer. Coach then adds two specific tactical points maximum, focused on moments from the notes. Keep it positive and specific. No general criticism.",progression:"Gradually hand more of the debrief to players across the season.",cue:"\"I want YOUR answer, not mine. What did you see? You were on the pitch -- I wasn't.\""},
+      {name:"9v9 Match Simulation -- Second Half",time:"25 min",type:"game",positions:["gk","cb","fb","dm","cm","ten"],setup:"Resume the match.",desc:"Resume. Coach may pause play ONCE if a critical pattern keeps breaking down and a live correction will help more than a debrief. Otherwise let it flow completely. Allow players to solve problems themselves during the match.",progression:"Future matches -- coach pauses less and less.",cue:"\"Sort it out on the pitch. Talk to each other. You have everything you need.\""},
+      {name:"Final Review & Celebration",time:"10 min",type:"review",positions:["gk","cb","fb","dm","cm","ten"],setup:"Players sit together. Relaxed atmosphere.",desc:"Identify and celebrate ONE specific moment from the match where the system worked exactly as designed. Name the players involved. Let the team feel the ownership of having built this system together over 6 sessions. Set one specific focus for the next match -- keep it to a single sentence.",progression:"Players carry this system into matches and continue to develop it.",cue:"\"This is YOUR system. You built it. You know it. Now go show everyone else what you can do.\""}
+    ]
+  }
+];
+
+const RULES = [
+  {num:"01",title:"One fullback at a time",desc:"LB and RB never both attack simultaneously unless you're in complete control. Always communicate before going."},
+  {num:"02",title:"CBs decide their roles before the ball arrives",desc:"In attack, one CB holds as the anchor and one steps into the central zone. This must be agreed and called out BEFORE possession is won -- never decided late."},
+  {num:"03",title:"DM arrives late into the box -- never early",desc:"The DM's power comes from arriving when defenders are already occupied. She must resist the urge to rush forward -- wait, read, then burst at the right moment."},
+  {num:"04",title:"Fullbacks sprint back when possession is lost",desc:"No walking, no exceptions. This is a fitness and discipline habit built in every training session."},
+  {num:"05",title:"No.10 presses first, always",desc:"She doesn't wait. First press delays the opposition and triggers the defensive shape behind her."}
+];
+
+const PRINCIPLES = [
+  {icon:"🗣️",title:"Communication is the system",desc:"The shape only works if players talk. GK organises defence. CBs call their roles in attack. Fullbacks signal before they go."},
+  {icon:"🏃‍♀️",title:"Fitness enables the system",desc:"Fullbacks and the DM all run long distances every attack and recovery. Build fitness into every session -- it's not separate from tactics."},
+  {icon:"🎯",title:"Use your best weapons",desc:"Our DM has power and accuracy. Our system is built to get her into positions where she can shoot or create from deep. Intelligent systems exploit individual strengths."},
+  {icon:"⚖️",title:"Every attacker needs a covering defender",desc:"When the DM pushes forward, CB2 must step in. When fullbacks go wide, CB1 must hold. The balance between attacking and covering is what keeps the system safe."}
+];
+
+const POS_COLOR = {gk:"#22c55e",cb:"#60a5fa",fb:"#34d399",dm:"#c084fc",cm:"#f87171",ten:"#fbbf24"};
+const POS_LABEL = {gk:"GK",cb:"CB",fb:"LB/RB",dm:"DM",cm:"CM",ten:"10"};
+const DRILL_TYPE = {
+  "warm-up":{bg:"rgba(34,197,94,.1)",color:"#22c55e",label:"Warm-Up"},
+  "drill":  {bg:"rgba(96,165,250,.1)",color:"#60a5fa",label:"Drill"},
+  "activity":{bg:"rgba(251,191,36,.1)",color:"#fbbf24",label:"Activity"},
+  "game":   {bg:"rgba(192,132,252,.1)",color:"#c084fc",label:"Game"},
+  "review": {bg:"rgba(156,163,175,.1)",color:"#9ca3af",label:"Review"}
+};
+
+// ════════════════════════════════════════════════════════ SVG HELPERS
+
+function pitchBase(){
+  return `
+    <rect width="200" height="280" rx="4" fill="#14532d"/>
+    <rect x="10" y="10" width="180" height="260" rx="2" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+    <line x1="10" y1="140" x2="190" y2="140" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+    <circle cx="100" cy="140" r="22" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="1"/>
+    <rect x="68" y="10" width="64" height="26" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+    <rect x="82" y="10" width="36" height="14" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+    <rect x="68" y="244" width="64" height="26" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+    <rect x="82" y="256" width="36" height="14" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1"/>`;
+}
+
+function dot(x,y,color,label,active,size=9){
+  const glow = active ? `<circle cx="${x}" cy="${y}" r="${size+5}" fill="${color}" opacity=".2"/>` : '';
+  const fill = active ? color : 'rgba(255,255,255,.13)';
+  const sw = active ? 2.5 : 1.5;
+  return `${glow}<circle cx="${x}" cy="${y}" r="${size}" fill="${fill}" stroke="${color}" stroke-width="${sw}"/>
+    <text x="${x}" y="${y+3.5}" text-anchor="middle" font-size="5.5" fill="white" font-family="sans-serif" font-weight="bold">${label}</text>`;
+}
+
+function arrow(x1,y1,x2,y2,color,id){
+  return `<defs><marker id="ah${id}" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+    <path d="M0,0 L6,3 L0,6 Z" fill="${color}"/></marker></defs>
+    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#ah${id})" opacity=".9"/>`;
+}
+
+function getPlayers(phase){
+  const d = phase==='defend';
+  return [
+    {id:'gk',  label:'GK', x:100,y:255,             color:'#22c55e',pos:'gk'},
+    {id:'cb1', label:'CB', x:70, y:218,             color:'#60a5fa',pos:'cb'},
+    {id:'cb2', label:'CB', x:130,y:218,             color:'#60a5fa',pos:'cb'},
+    {id:'lb',  label:'LB', x:28, y:d?218:100,       color:'#34d399',pos:'fb'},
+    {id:'rb',  label:'RB', x:172,y:d?218:100,       color:'#34d399',pos:'fb'},
+    {id:'dm',  label:'DM', x:100,y:d?158:200,       color:'#c084fc',pos:'dm'},
+    {id:'cm1', label:'CM', x:d?42:50, y:d?165:168,  color:'#f87171',pos:'cm'},
+    {id:'cm2', label:'CM', x:d?158:150,y:d?165:168, color:'#f87171',pos:'cm'},
+    {id:'ten', label:'10', x:100,y:d?105:88,        color:'#fbbf24',pos:'ten'},
+  ];
+}
+
+function getArrows(selected,phase){
+  const arr = [];
+  if(selected==='fb'){
+    if(phase==='attack'){arr.push([28,218,18,110,'#34d399','fbl']);arr.push([172,218,182,110,'#34d399','fbr']);}
+    else{arr.push([18,110,28,208,'#f87171','fblr']);arr.push([182,110,172,208,'#f87171','fbrr']);}
+  }
+  if(selected==='dm'){
+    if(phase==='attack'){
+      arr.push([100,158,100,120,'#c084fc','dm1']);   // DM drives forward
+      arr.push([100,118,80,95,'#c084fc','dm2']);      // angles into box
+    } else {
+      arr.push([100,115,100,163,'#f87171','dm3']);    // recovery sprint back
+    }
+  }
+  if(selected==='ten'){
+    if(phase==='attack'){arr.push([100,105,100,93,'#fbbf24','t1']);arr.push([100,90,60,68,'#fbbf24','t2']);arr.push([100,90,140,68,'#fbbf24','t3']);}
+    else{arr.push([100,88,100,100,'#f87171','t4']);arr.push([100,103,60,82,'#f87171','t5']);}
+  }
+  if(selected==='cm'){
+    if(phase==='attack'){arr.push([50,168,26,128,'#f87171','cm1a']);arr.push([150,168,174,128,'#f87171','cm2a']);}
+    else{arr.push([42,165,24,192,'#f87171','cm1d']);arr.push([158,165,176,192,'#f87171','cm2d']);}
+  }
+  if(selected==='cb'&&phase==='attack'){
+    arr.push([70,218,70,232,'#60a5fa','cb1a']);    // CB1 stays deep (small drop)
+    arr.push([130,218,130,180,'#60a5fa','cb2a']);  // CB2 steps forward into midfield
+  }
+  return arr;
+}
+
+function buildPitchSVG(selected,phase,maxWidth='200px'){
+  const players = getPlayers(phase);
+  const arrows = getArrows(selected,phase);
+  let html = `<svg viewBox="0 0 200 280" class="pitch-svg" style="max-width:${maxWidth}">`;
+  html += pitchBase();
+  arrows.forEach(a=>html+=arrow(...a));
+  players.forEach(p=>html+=dot(p.x,p.y,p.color,p.label,selected===p.pos));
+  html += '</svg>';
+  return html;
+}
+
+function buildMiniSVG(focusPositions,phase='defend'){
+  const players = getPlayers(phase);
+  let html = `<svg viewBox="0 0 200 280" class="mini-svg" style="max-width:150px">`;
+  html += pitchBase();
+  players.forEach(p=>html+=dot(p.x,p.y,p.color,p.label,focusPositions.includes(p.pos),8));
+  html += '</svg>';
+  return html;
+}
+
+// ════════════════════════════════════════════════════════ STATE
+
+let currentPos = 'fb';
+let currentPhase = 'defend';
+
+// ════════════════════════════════════════════════════════ TAB
+
+function showTab(id,btn){
+  if(id==='transitions') renderTransitions();
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ════════════════════════════════════════════════════════ ROLES
+
+function setPos(id){
+  currentPos = id;
+  renderRoleCard();
+  renderQuickGrid();
+}
+
+function setPhase(ph){
+  currentPhase = ph;
+  document.getElementById('btn-defend').className = 'phase-btn' + (ph==='defend'?' active-defend':'');
+  document.getElementById('btn-attack').className = 'phase-btn' + (ph==='attack'?' active-attack':'');
+  renderRoleCard();
+  renderQuickGrid();
+  document.getElementById('quick-label').textContent =
+    'All Positions -- Quick Reference (' + (ph==='defend'?'Defending':'Attacking') + ')';
+}
+
+function renderPosBar(){
+  const bar = document.getElementById('pos-bar');
+  bar.innerHTML = POSITIONS.map(p=>`
+    <button class="pos-btn" id="pbtn-${p.id}" onclick="setPos('${p.id}')"
+      style="background:${currentPos===p.id?p.color:'rgba(255,255,255,.06)'};
+             color:${currentPos===p.id?'#000':'#e2e8f0'};
+             border-color:${currentPos===p.id?p.color:'transparent'}"
+    >${p.label}</button>`).join('');
+}
+
+function renderRoleCard(){
+  renderPosBar();
+  const p = POSITIONS.find(x=>x.id===currentPos);
+  const ph = p[currentPhase];
+  const isDefend = currentPhase==='defend';
+  const arrowColor = isDefend?'#f87171':'#34d399';
+
+  const html = `
+  <div class="role-card" style="background:${p.bg};border-color:${p.color}">
+    <div class="role-card-hdr" style="border-bottom:1px solid ${p.color}22">
+      <div class="role-badge" style="background:${p.color}22;border-color:${p.color};color:${p.color}">${p.label}</div>
+      <div style="flex:1;min-width:0">
+        <div class="role-name">${p.name}</div>
+        <div class="role-sub" style="color:${p.color}">${p.subtitle}</div>
+        <div class="phase-indicator" style="background:${isDefend?'rgba(239,68,68,.15)':'rgba(34,197,94,.15)'};color:${isDefend?'#f87171':'#4ade80'};border:1px solid ${isDefend?'#f87171':'#4ade80'}44">
+          ${isDefend?'🛡️ Out of possession':'⚡ In possession'}
+        </div>
+      </div>
+    </div>
+    <div class="role-card-body">
+      <div class="pitch-col">
+        <div class="pitch-label">Movement Diagram</div>
+        ${buildPitchSVG(currentPos,currentPhase,'180px')}
+        <div class="pitch-legend">
+          <div class="legend-row"><div class="legend-dot" style="background:${p.color}"></div><span class="legend-text">${p.label} (active)</span></div>
+          <div class="legend-row"><div class="legend-dot" style="background:rgba(255,255,255,.25)"></div><span class="legend-text">Other players</span></div>
+          <div class="legend-row"><svg class="legend-line" width="18" height="8"><line x1="0" y1="4" x2="18" y2="4" stroke="${arrowColor}" stroke-width="2" stroke-dasharray="4,2"/></svg><span class="legend-text">Movement arrows</span></div>
+        </div>
+      </div>
+      <div class="detail-col">
+        <p class="detail-desc">${ph.desc}</p>
+        <div class="moves-label" style="color:${p.color}">Key Movements</div>
+        <ul class="moves-list">
+          ${ph.moves.map((m,i)=>`<li><span class="move-num" style="color:${p.color}">${i+1}.</span>${m}</li>`).join('')}
+        </ul>
+        <div class="cue-box" style="background:${p.color}10;border-left-color:${p.color};color:${p.color}">
+          💬 ${ph.cue}
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('role-card').innerHTML = html;
+}
+
+function renderQuickGrid(){
+  const p = POSITIONS.find(x=>x.id===currentPos);
+  document.getElementById('quick-grid').innerHTML = POSITIONS.map(pos=>`
+    <div class="quick-card ${currentPos===pos.id?'selected':''}"
+      style="${currentPos===pos.id?'background:'+pos.bg+';border-color:'+pos.color:''}"
+      onclick="setPos('${pos.id}')">
+      <div class="quick-card-hdr">
+        <div class="quick-badge" style="background:${pos.color}22;border-color:${pos.color};color:${pos.color}">${pos.label}</div>
+        <div>
+          <div class="quick-name">${pos.name}</div>
+          <div class="quick-sub" style="color:${pos.color}">${pos.subtitle}</div>
+        </div>
+      </div>
+      <div class="quick-desc" style="color:#f1f5f9">${pos[currentPhase].desc}</div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════ SESSIONS
+
+function renderSessions(){
+  document.getElementById('sessions-list').innerHTML = SESSIONS.map((s,si)=>`
+    <div class="session-card">
+      <div class="session-hdr ${si===0?'open':''}" onclick="toggleSession(this,${si})">
+        <div class="session-num">${s.num}</div>
+        <div style="flex:1">
+          <div class="session-title">${s.title}</div>
+          <div class="session-tags">
+            <span class="tag tag-green">${s.duration}</span>
+            ${s.tags.map((t,i)=>`<span class="tag tag-${s.tagColors&&s.tagColors[i]?s.tagColors[i]:'green'}">${t}</span>`).join('')}
+          </div>
+        </div>
+        <span class="chevron">${si===0?'▲':'▼'}</span>
+      </div>
+      <div class="session-body ${si===0?'open':''}">
+        <div class="objective-box">
+          <div class="obj-label">Session Objective</div>
+          <div class="obj-text">${s.objective}</div>
+        </div>
+        <div class="focus-row">
+          <span class="focus-label">Focus:</span>
+          ${s.focus.map(pid=>`<span class="focus-tag" style="background:${POS_COLOR[pid]}18;color:${POS_COLOR[pid]};border-color:${POS_COLOR[pid]}33">${POS_LABEL[pid]}</span>`).join('')}
+        </div>
+        ${s.drills.map((d,di)=>buildDrillCard(d,si,di,di===0)).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function buildDrillCard(d,si,di,open){
+  const dt = DRILL_TYPE[d.type]||DRILL_TYPE.drill;
+  const isGame = d.type==='game';
+  return `
+    <div class="drill-card">
+      <div class="drill-hdr" onclick="toggleDrill(this,${si},${di})">
+        <span class="drill-type-tag" style="background:${dt.bg};color:${dt.color}">${dt.label}</span>
+        <span class="drill-name-text">${d.name}</span>
+        <span class="drill-time">${d.time}</span>
+        <span class="drill-chev">${open?'▲':'▼'}</span>
+      </div>
+      <div class="drill-body ${open?'open':''}">
+        <div class="drill-pos-row">
+          ${d.positions.map(pid=>`<span class="focus-tag" style="background:${POS_COLOR[pid]}18;color:${POS_COLOR[pid]};border-color:${POS_COLOR[pid]}33">${POS_LABEL[pid]}</span>`).join('')}
+        </div>
+        <div class="drill-grid">
+          <div>${buildMiniSVG(d.positions, isGame?'attack':'defend')}</div>
+          <div>
+            ${d.setup?`<div class="drill-section-label">Setup</div><p class="drill-text muted">${d.setup}</p>`:''}
+            <div class="drill-section-label">Description</div>
+            <p class="drill-text">${d.desc}</p>
+            ${d.progression?`<div class="drill-section-label amber">Progression</div><p class="drill-text muted">${d.progression}</p>`:''}
+            <div class="drill-cue">💬 ${d.cue}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleSession(hdr,si){
+  const body = hdr.nextElementSibling;
+  const isOpen = hdr.classList.contains('open');
+  hdr.classList.toggle('open',!isOpen);
+  body.classList.toggle('open',!isOpen);
+  hdr.querySelector('.chevron').textContent = isOpen?'▼':'▲';
+}
+
+function toggleDrill(hdr,si,di){
+  const body = hdr.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open',!isOpen);
+  hdr.querySelector('.drill-chev').textContent = isOpen?'▼':'▲';
+}
+
+// ════════════════════════════════════════════════════════ RULES
+
+function renderRules(){
+  document.getElementById('rules-list').innerHTML = `<div class="rules-list">${
+    RULES.map(r=>`
+      <div class="rule-item">
+        <div class="rule-num">${r.num}</div>
+        <div><div class="rule-title">${r.title}</div><div class="rule-desc">${r.desc}</div></div>
+      </div>`).join('')
+  }</div>`;
+  document.getElementById('principles-grid').innerHTML = `<div class="principles-grid">${
+    PRINCIPLES.map(p=>`
+      <div class="principle-card">
+        <div class="principle-icon">${p.icon}</div>
+        <div class="principle-title">${p.title}</div>
+        <div class="principle-desc">${p.desc}</div>
+      </div>`).join('')
+  }</div>`;
+}
+
+
+
+// ════════════════════════════════════════════════════════ TRANSITIONS
+
+const TRANSITIONS = {
+  d2a: {
+    label: 'Defend → Attack',
+    fromShape: '4-3-1', fromDesc: 'Out of possession',
+    toShape: '2-3-3', toDesc: 'In possession',
+    trigger: 'The moment possession is won, the No.10 calls "GO!" and the CBs call their roles -- "I HOLD!" or "I STEP!" -- simultaneously. The DM drives forward. The shape must be live within 3 seconds. Our DM arriving late into the box is the system\'s secret weapon.',
+    timings: [
+      { num:'0s', label:'Ball won / turnover' },
+      { num:'1s', label:'No.10 calls GO! -- Fullbacks burst' },
+      { num:'2s', label:'DM drops -- CBs push up' },
+      { num:'3s', label:'Full 2-3-3 shape live' },
+    ],
+    teamWave: [
+      { num:'1', label:'Immediate Pressure', text:'No.10 sprints forward to press or carry the ball. CMs drive into space. Simultaneously the CBs call their roles out loud -- "I hold!" / "I step!" -- so every player knows the shape before it forms.' },
+      { num:'2', label:'Width & Depth Unlocked', text:'The fullbacks burst into wide forward positions. CB2 steps into the central zone. DM drives forward into the space between opposition lines -- arriving later than the CMs so she is unmarked.' },
+      { num:'3', label:'Box Threat Established', text:'CB1 holds as the last defender at halfway. CB2 is the extra central midfielder recycling play. The DM lurks outside the box -- a powerful, late-arriving threat that defenders are not tracking.' },
+      { num:'4', label:'Shape Locked & Loaded', text:'Full 2-3-3 plus DM box threat is live. Width from fullbacks, creativity from No.10 and CMs, and a dangerous runner from deep in the DM. Opposition defence is stretched in every direction.' },
+    ],
+    mistakes: [
+      'Fullbacks waiting for a second pass before going -- the run must start on the FIRST touch after winning the ball',
+      'DM following the attack forward instead of dropping -- leaves two CBs exposed on any turnover',
+      'CBs holding too deep -- if they don\'t push up, the midfield has no support and the team is too compact',
+      'No.10 not calling "GO!" -- without the trigger, players hesitate and the transition window closes',
+      'Both fullbacks going at the same time before possession is secure',
+    ],
+    players: [
+      {
+        id:'gk', label:'GK', name:'Goalkeeper', color:'#22c55e', bg:'#052e16',
+        fromPos:{x:100,y:255}, toPos:{x:100,y:245},
+        subtitle:'The voice that organises the new shape from behind',
+        steps:[
+          {t:'0s',text:'Watches the turnover -- immediately reads whether to hold or advance'},
+          {t:'1s',text:'Calls "SHAPE!" or "GO!" to confirm the trigger to the back line'},
+          {t:'2s',text:'Steps forward to the edge of the area -- ready as a back-pass safety valve'},
+          {t:'3s',text:'Holds her sweeper position, scanning for counter-attack risk'},
+        ],
+        cue:'You set the tempo of the transition from behind. Loud, early, clear.',
+      },
+      {
+        id:'cb', label:'CB', name:'Centre Backs ×2', color:'#60a5fa', bg:'#0c1a2e',
+        fromPos:{x:100,y:218}, toPos:{x:100,y:195},
+        subtitle:'Split roles -- CB1 anchors deep, CB2 steps into central midfield',
+        steps:[
+          {t:'0s',text:'Call your roles IMMEDIATELY as possession is won -- "I hold!" or "I step!" -- no hesitation'},
+          {t:'1s',text:'CB1 (holding): stay behind the halfway line as the deepest outfield player -- cover any counter-attack'},
+          {t:'1s',text:'CB2 (stepping): move forward into the central zone the DM has vacated -- become the extra midfielder'},
+          {t:'3s',text:'CB2 recycles possession centrally and switches play -- you are the link between defence and attack now'},
+        ],
+        cue:'Decide before the trigger. One holds, one steps. Say it out loud. The whole team needs to hear it.',
+      },
+      {
+        id:'fb', label:'LB / RB', name:'Left Back & Right Back', color:'#34d399', bg:'#052e1a',
+        fromPos:{x:100,y:218}, toPos:{x:100,y:100},
+        subtitle:'The biggest movers -- sprint into wide attack positions',
+        steps:[
+          {t:'0s',text:'Read the turnover -- pre-position body to sprint forward the moment possession is secure'},
+          {t:'1s',text:'On No.10\'s "GO!" call -- burst immediately into the wide forward zone'},
+          {t:'2s',text:'Communicate with partner: one goes first, one holds momentarily until ball is safe'},
+          {t:'3s',text:'Hold the wide forward position -- stretch the opposition defensive line wide'},
+        ],
+        cue:'Don\'t wait to be told twice. You know your trigger. The moment you hear GO -- you\'re a winger.',
+      },
+      {
+        id:'dm', label:'DM', name:'Defensive Midfielder', color:'#c084fc', bg:'#1a0a2e',
+        fromPos:{x:100,y:158}, toPos:{x:100,y:110},
+        subtitle:'The late runner -- follows the attack as a surprise box threat',
+        steps:[
+          {t:'0s',text:'Reads the turnover -- immediately looks forward, not backward. CB2 is already stepping into the central zone behind you.'},
+          {t:'1s',text:'On the "GO!" call -- drive forward into the space between opposition midfield and defence'},
+          {t:'2s',text:'Hold slightly behind the No.10 and CMs -- you arrive LAST into the box so defenders lose track of you'},
+          {t:'3s',text:'Position 20--25m from goal centrally -- ready to shoot from the second ball, rebound or cutback'},
+        ],
+        cue:'You are the surprise. CB2 covers behind you -- trust her and GO. Your shot is a weapon. Use it.',
+      },
+      {
+        id:'cm', label:'CM', name:'Central Midfielders ×2', color:'#f87171', bg:'#2a0a0a',
+        fromPos:{x:100,y:165}, toPos:{x:100,y:168},
+        subtitle:'Drive forward -- link the turnover to the attack',
+        steps:[
+          {t:'0s',text:'Read the turnover -- one CM presses to win second ball, one drives into space ahead'},
+          {t:'1s',text:'The ball-side CM drives forward to support the No.10 in the press'},
+          {t:'2s',text:'The far-side CM holds a slightly deeper position -- ready to receive and switch'},
+          {t:'3s',text:'Both CMs now occupying central attacking lanes -- between the opposition lines'},
+        ],
+        cue:'One of you goes high, one covers centrally. Talk to each other -- don\'t both do the same thing.',
+      },
+      {
+        id:'ten', label:'No.10', name:'No.10 -- Pressing Forward', color:'#fbbf24', bg:'#2a1a00',
+        fromPos:{x:100,y:105}, toPos:{x:100,y:88},
+        subtitle:'The trigger -- calls GO! and leads the transition',
+        steps:[
+          {t:'0s',text:'Sees the turnover coming -- pre-reads the situation and is already on the move'},
+          {t:'0.5s',text:'Calls "GO!" loudly -- triggers every other player\'s automatic movement'},
+          {t:'1s',text:'Drives forward at pace -- either carrying the ball or making a run in behind'},
+          {t:'3s',text:'Occupies the space between opposition midfield and defence -- the creative hub'},
+        ],
+        cue:'You are the spark plug. The whole transition starts with your call. Be decisive -- never hesitate.',
+      },
+    ],
+  },
+  a2d: {
+    label: 'Attack → Defend',
+    fromShape: '2-3-3', fromDesc: 'In possession',
+    toShape: '4-3-1', toDesc: 'Out of possession',
+    trigger: 'The moment possession is lost, the GK calls "SHAPE!" -- this resets the team into the 4-3-1 block. The counter-press window is 6 seconds. If the ball isn\'t won back, everyone recovers to position.',
+    timings: [
+      { num:'0s', label:'Possession lost' },
+      { num:'1s', label:'GK calls SHAPE! -- counter-press triggers' },
+      { num:'3s', label:'Counter-press window closes' },
+      { num:'6s', label:'Full 4-3-1 must be set' },
+    ],
+    teamWave: [
+      { num:'1', label:'Counter-Press (0--3 seconds)', text:'The two nearest players to the ball press immediately to win it back or slow the opposition. No.10 leads -- she never stops pressing. This 3-second window is gold: most attacks are built in the chaos after a turnover.' },
+      { num:'2', label:'Fullbacks Sprint (0--4 seconds)', text:'Both fullbacks sprint back to their wide defensive positions the INSTANT possession is lost. This is non-negotiable. There is no walking, no hesitation. Sprint first, breathe second.' },
+      { num:'3', label:'DM Rises (0--3 seconds)', text:'DM steps out from between the CBs back into her midfield screening position. She re-establishes the midfield line with the two CMs and becomes the shield in front of the back 4.' },
+      { num:'4', label:'Shape Locked (6 seconds)', text:'Full 4-3-1 is set. No.10 holds a high press position. Midfield 3 is compact. Back 4 is flat. GK is communicating. The block is in place and the opposition must now break it down.' },
+    ],
+    mistakes: [
+      'Fullbacks jogging back instead of sprinting -- gives the opposition time to exploit the wide channels',
+      'DM stepping forward to join the counter-press -- leaves the CBs exposed 2v2 against opposition forwards',
+      'No.10 not pressing at all after losing the ball -- gives the opposition goalkeeper time to distribute',
+      'CBs stepping up when the team is still disorganised -- stepping individually instead of together leaves gaps',
+      'CMs both pressing the ball -- no one covers the central zone, creating a massive gap in front of the back 4',
+    ],
+    players: [
+      {
+        id:'gk', label:'GK', name:'Goalkeeper', color:'#22c55e', bg:'#052e16',
+        fromPos:{x:100,y:245}, toPos:{x:100,y:255},
+        subtitle:'Organises the recovery -- first voice after the turnover',
+        steps:[
+          {t:'0s',text:'Spots the turnover immediately -- calls "SHAPE!" loudly to trigger recovery'},
+          {t:'1s',text:'Steps back to cover any ball played in behind as fullbacks sprint wide'},
+          {t:'2s',text:'Directs the CBs: "Hold the line!", directs the DM: "Get in!"'},
+          {t:'6s',text:'Settled in position behind a reorganised back 4 -- scanning for the next threat'},
+        ],
+        cue:'Be the first voice. "SHAPE!" triggers everything. The faster you call it, the faster we get back.',
+      },
+      {
+        id:'cb', label:'CB', name:'Centre Backs ×2', color:'#60a5fa', bg:'#0c1a2e',
+        fromPos:{x:100,y:195}, toPos:{x:100,y:218},
+        subtitle:'Snap back to defensive partnership -- CB2 drops back immediately',
+        steps:[
+          {t:'0s',text:'Possession lost -- CB1 (already holding) stays put. CB2 drops back immediately from her central zone position.'},
+          {t:'1s',text:'CB2 calls "Dropping!" so the DM and GK know the back line is resetting'},
+          {t:'2s',text:'CB1 and CB2 hold a flat compact line -- wait for the fullbacks to join before stepping to press'},
+          {t:'6s',text:'Back line is flat and connected. DM has settled in front of them. Full 4-3-1 block is live.'},
+        ],
+        cue:'CB2 -- the moment we lose it, you drop. No hesitation. Your attacking role is over instantly.',
+      },
+      {
+        id:'fb', label:'LB / RB', name:'Left Back & Right Back', color:'#34d399', bg:'#052e1a',
+        fromPos:{x:100,y:100}, toPos:{x:100,y:218},
+        subtitle:'The hardest run -- sprint the full length back to defensive position',
+        steps:[
+          {t:'0s',text:'Possession lost -- turn and sprint immediately, no hesitation whatsoever'},
+          {t:'2s',text:'Do not stop to counter-press -- your job is recovery, not winning the ball back'},
+          {t:'4s',text:'Take up wide defensive position in the back 4 -- communicate arrival: "I\'m back!"'},
+          {t:'6s',text:'Hold wide defensive position -- ready to track any winger running at you'},
+        ],
+        cue:'This is the hardest run in the system. Do it every time without being asked. It\'s your job.',
+      },
+      {
+        id:'dm', label:'DM', name:'Defensive Midfielder', color:'#c084fc', bg:'#1a0a2e',
+        fromPos:{x:100,y:110}, toPos:{x:100,y:158},
+        subtitle:'Transitions from box threat back to midfield anchor -- the longest recovery run',
+        steps:[
+          {t:'0s',text:'Possession lost -- first instinct is an immediate press if within 2m of the ball. If not, sprint back.'},
+          {t:'1s',text:'Sprint back to the central midfield zone -- this is the longest run in the system from your attacking position'},
+          {t:'3s',text:'Position centrally in the midfield line -- the shield between the CMs and the back line'},
+          {t:'6s',text:'Settled in midfield screening position -- CB2 has already dropped back alongside CB1'},
+        ],
+        cue:'You earned the right to attack by being fit enough to recover. Sprint back every time -- no exceptions.',
+      },
+      {
+        id:'cm', label:'CM', name:'Central Midfielders ×2', color:'#f87171', bg:'#2a0a0a',
+        fromPos:{x:100,y:168}, toPos:{x:100,y:165},
+        subtitle:'Compact and disciplined -- form the midfield block quickly',
+        steps:[
+          {t:'0s',text:'Turnover -- one CM joins the immediate counter-press; the other drops to midfield position'},
+          {t:'2s',text:'Counter-press CM: if ball not won in 3 seconds, drop back immediately into midfield line'},
+          {t:'3s',text:'Both CMs now in midfield block with DM -- compact, no more than 8m between all three'},
+          {t:'6s',text:'Midfield 3 is a wall -- blocking central passing lanes, compact and organised'},
+        ],
+        cue:'One presses, one covers. Never both press. And when the press fails -- drop immediately. No delay.',
+      },
+      {
+        id:'ten', label:'No.10', name:'No.10 -- Pressing Forward', color:'#fbbf24', bg:'#2a1a00',
+        fromPos:{x:100,y:88}, toPos:{x:100,y:105},
+        subtitle:'The first presser -- delays the opposition while everyone gets back',
+        steps:[
+          {t:'0s',text:'Possession lost -- immediately presses the opposition player in possession'},
+          {t:'1s',text:'Presses at an ANGLE -- forces play to one side, buys time for teammates to recover'},
+          {t:'3s',text:'If press beaten, drops back into her 4-3-1 position in front of the midfield block'},
+          {t:'6s',text:'Holds the high pressing position, ready to press again if the ball comes back'},
+        ],
+        cue:'Your press buys everyone else 3 seconds to get back. That\'s all you need to do -- delay and angle.',
+      },
+    ],
+  },
+};
+
+let currentTransDir = 'd2a';
+
+function renderTransitions(){
+  const dir = TRANSITIONS[currentTransDir];
+  const isD2A = currentTransDir === 'd2a';
+
+  // build two pitch SVGs side by side
+  function tPitchSVG(phase, label, highlight){
+    const players = getPlayers(phase);
+    let h = `<svg viewBox="0 0 200 280" style="width:100%;max-width:220px;display:block;margin:0 auto">`;
+    h += pitchBase();
+    players.forEach(p => h += dot(p.x, p.y, p.color, p.label, highlight ? highlight.includes(p.pos) : true));
+    h += '</svg>';
+    return h;
+  }
+
+  const content = `
+  <div class="section-label">Shape Transition</div>
+  <div class="heading">${isD2A ? 'Defend → Attack' : 'Attack → Defend'}</div>
+
+  <div class="trans-direction-wrap">
+    <button class="trans-dir-btn ${currentTransDir==='d2a'?'active-d2a':''}" onclick="setTransDir('d2a')">🛡️→⚡ Defend to Attack</button>
+    <button class="trans-dir-btn ${currentTransDir==='a2d'?'active-a2d':''}" onclick="setTransDir('a2d')">⚡→🛡️ Attack to Defend</button>
+  </div>
+
+  <!-- Overview -->
+  <div class="trans-overview">
+    <div class="trans-flow">
+      <div class="trans-shape">${dir.fromShape}<small>${dir.fromDesc}</small></div>
+      <div class="trans-arrow">→</div>
+      <div class="trans-shape" style="border-color:rgba(245,158,11,.5);color:#f59e0b">TRIGGER<small>${isD2A?'Win ball':'Lose ball'}</small></div>
+      <div class="trans-arrow">→</div>
+      <div class="trans-shape" style="border-color:rgba(52,211,153,.5);color:#34d399">${dir.toShape}<small>${dir.toDesc}</small></div>
+    </div>
+    <div class="trans-trigger-box">
+      <div class="trans-trigger-label">⚡ The Trigger</div>
+      <div class="trans-trigger-text">${dir.trigger}</div>
+    </div>
+    <div class="trans-timing-grid">
+      ${dir.timings.map(t=>`
+        <div class="trans-timing-card">
+          <div class="trans-timing-num">${t.num}</div>
+          <div class="trans-timing-label">${t.label}</div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- Pitch comparison -->
+  <div class="section-label">Shape Comparison</div>
+  <div class="trans-pitch-compare">
+    <div class="trans-pitch-wrap">
+      <div class="trans-pitch-title" style="color:${isD2A?'#f87171':'#34d399'}">${dir.fromShape} -- ${dir.fromDesc}</div>
+      ${tPitchSVG(isD2A?'defend':'attack', dir.fromShape)}
+    </div>
+    <div class="trans-pitch-wrap">
+      <div class="trans-pitch-title" style="color:${isD2A?'#34d399':'#f87171'}">${dir.toShape} -- ${dir.toDesc}</div>
+      ${tPitchSVG(isD2A?'attack':'defend', dir.toShape)}
+    </div>
+  </div>
+
+  <!-- Team as a whole -->
+  <div class="section-label">Team Movement -- Wave by Wave</div>
+  <div class="trans-whole-team">
+    <div class="trans-whole-title">🌊 How the team moves together</div>
+    <div class="trans-wave">
+      ${dir.teamWave.map(w=>`
+        <div class="trans-wave-step">
+          <div class="trans-wave-num">${w.num}</div>
+          <div>
+            <div class="trans-wave-label">${w.label}</div>
+            <div class="trans-wave-text">${w.text}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- Per-player cards -->
+  <div class="section-label">Every Player's Transition -- Step by Step</div>
+  <div class="trans-player-cards">
+    ${dir.players.map((pl,i)=>`
+      <div class="trans-player-card">
+        <div class="trans-player-hdr ${i===0?'open':''}" onclick="toggleTransPlayer(this)">
+          <div class="trans-player-badge" style="background:${pl.color}22;border-color:${pl.color};color:${pl.color}">${pl.label}</div>
+          <div style="flex:1;min-width:0">
+            <div class="trans-player-name">${pl.name}</div>
+            <div class="trans-player-sub" style="color:${pl.color}">${pl.subtitle}</div>
+          </div>
+          <span style="color:#94a3b8;font-size:.8rem;flex-shrink:0">${i===0?'▲':'▼'}</span>
+        </div>
+        <div class="trans-player-body ${i===0?'open':''}">
+          <div class="trans-player-content">
+            <div style="text-align:center">
+              ${(()=>{
+                // mini before/after pitch for this player
+                const beforePhase = isD2A ? 'defend' : 'attack';
+                const afterPhase  = isD2A ? 'attack' : 'defend';
+                function miniP(phase, labelText){
+                  const players2 = getPlayers(phase);
+                  let h2 = `<div style="margin-bottom:.75rem"><div style="font-family:monospace;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:${isD2A?'#f87171':'#34d399'};margin-bottom:.4rem">${labelText}</div>`;
+                  h2 += `<svg viewBox="0 0 200 280" style="width:100%;max-width:140px;display:block;margin:0 auto">`;
+                  h2 += pitchBase();
+                  players2.forEach(p => h2 += dot(p.x, p.y, p.color, p.label, p.pos === pl.id));
+                  h2 += '</svg></div>';
+                  return h2;
+                }
+                return miniP(beforePhase, 'Before') + '<div style="font-size:1.2rem;text-align:center;margin-bottom:.75rem">↓</div>' + miniP(afterPhase, 'After');
+              })()}
+            </div>
+            <div>
+              <div style="font-family:monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:${pl.color};margin-bottom:.6rem">Step-by-Step</div>
+              <div class="trans-steps">
+                ${pl.steps.map(s=>`
+                  <div class="trans-step">
+                    <span class="trans-step-time" style="background:${pl.color}18;color:${pl.color}">${s.t}</span>
+                    <span class="trans-step-text">${s.text}</span>
+                  </div>`).join('')}
+              </div>
+              <div class="trans-cue" style="background:${pl.color}10;border-left-color:${pl.color};color:${pl.color}">
+                💬 ${pl.cue}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`).join('')}
+  </div>
+
+  <!-- Common mistakes -->
+  <div class="section-label">Common Mistakes to Avoid</div>
+  <div class="trans-common-mistakes">
+    <div class="trans-mistakes-title">⚠️ What breaks the transition</div>
+    ${dir.mistakes.map(m=>`
+      <div class="trans-mistake">
+        <span class="trans-mistake-icon">✕</span>
+        <span>${m}</span>
+      </div>`).join('')}
+  </div>
+  `;
+
+  document.getElementById('transitions-content').innerHTML = content;
+}
+
+function setTransDir(dir){
+  currentTransDir = dir;
+  renderTransitions();
+}
+
+function toggleTransPlayer(hdr){
+  const body = hdr.nextElementSibling;
+  const isOpen = hdr.classList.contains('open');
+  hdr.classList.toggle('open', !isOpen);
+  body.classList.toggle('open', !isOpen);
+  hdr.querySelector('span:last-child').textContent = isOpen ? '▼' : '▲';
+}
+
+// ════════════════════════════════════════════════════════ INIT
+
+renderRoleCard();
+renderQuickGrid();
+renderSessions();
+renderRules();
+
+
+// ════════════════════════════════════════════════════════ UX
+
+// Back-to-top button
+window.addEventListener('scroll',function(){
+  const btn = document.getElementById('back-top');
+  if(window.scrollY > 400) btn.classList.add('visible');
+  else btn.classList.remove('visible');
+},{passive:true});
+
+</script>
+</body>
+</html>
